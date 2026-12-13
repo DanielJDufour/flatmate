@@ -68,7 +68,7 @@ def flatten(
             # only keep if continue not to find valid values
             empty_columns = [
                 col
-                for col in columns
+                for col in empty_columns
                 if row[col] in [None, "", "null", "undefined", "none", "None"]
             ]
 
