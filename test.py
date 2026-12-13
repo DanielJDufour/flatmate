@@ -62,5 +62,75 @@ class FlattenTests(unittest.TestCase):
         self.assertEqual(releases[9]["releases.languages"], ["Ruby", "Shell"])
 
 
+class SkipEmptyColumnsTests(unittest.TestCase):
+    def test_preserves_values_before_an_empty_final_row(self):
+        items = [{"value": "keep"}, {"value": ""}]
+        for stringify in (True, False):
+            with self.subTest(stringify=stringify):
+                self.assertEqual(
+                    flatten(
+                        items,
+                        columns={"value": "value"},
+                        skip_empty_columns=True,
+                        stringify=stringify,
+                    ),
+                    items,
+                )
+
+    def test_checks_each_column_across_all_rows(self):
+        items = [
+            {"earlier": "first", "later": "", "empty": ""},
+            {"earlier": "", "later": "last", "empty": ""},
+        ]
+        for stringify in (True, False):
+            with self.subTest(stringify=stringify):
+                self.assertEqual(
+                    flatten(
+                        items,
+                        columns={key: key for key in items[0]},
+                        skip_empty_columns=True,
+                        stringify=stringify,
+                    ),
+                    [
+                        {"earlier": "first", "later": ""},
+                        {"earlier": "", "later": "last"},
+                    ],
+                )
+
+    def test_preserves_zero_and_false(self):
+        items = [{"zero": 0, "flag": False}, {"zero": None, "flag": None}]
+        self.assertEqual(
+            flatten(
+                items,
+                columns={"zero": "zero", "flag": "flag"},
+                skip_empty_columns=True,
+                stringify=False,
+            ),
+            items,
+        )
+
+    def test_removes_columns_empty_in_every_row(self):
+        items = [
+            {"value": "first", "empty": "", "null": None},
+            {"value": "last", "empty": "", "null": None},
+        ]
+        for stringify in (True, False):
+            with self.subTest(stringify=stringify):
+                self.assertEqual(
+                    flatten(
+                        items,
+                        columns={key: key for key in items[0]},
+                        skip_empty_columns=True,
+                        stringify=stringify,
+                    ),
+                    [{"value": "first"}, {"value": "last"}],
+                )
+
+    def test_empty_input(self):
+        self.assertEqual(
+            flatten([], columns={"value": "value"}, skip_empty_columns=True), []
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
